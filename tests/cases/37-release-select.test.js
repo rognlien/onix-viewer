@@ -118,6 +118,15 @@ describe("Release selector", () => {
     assert(!pinned(w).includes("model.missing"), `and as 3.1; got ${pinned(w).join()}`);
   });
 
+  test("a message with no namespace and an empty release is judged as 3.0, never 2.1", () => {
+    for (const root of ["<ONIXMessage>", '<ONIXMessage release="">']) {
+      const w = renderSource(`<?xml version="1.0"?>${root}<Product><RecordReference>x</RecordReference>` +
+        "<NotificationType>03</NotificationType></Product></ONIXMessage>", "onix-undeclared.xml");
+      assert(select(w).value === "3.0", `${root} starts on 3.0; got ${select(w).value}`);
+      assert(!pinned(w).includes("model.missing"), `${root}: structure is checked; got ${pinned(w).join()}`);
+    }
+  });
+
   test("ONIX 2.1 is offered as declared, ahead of the bundled releases", () => {
     const w = renderSource(
       '<?xml version="1.0"?><ONIXMessage release="2.1"><Product>' +
