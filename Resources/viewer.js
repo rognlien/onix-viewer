@@ -1390,6 +1390,7 @@
   function loadScript(url, done) {
     const script = document.createElement("script");
     script.src = url;
+    script.charset = "utf-8";
     script.addEventListener("load", done);
     script.addEventListener("error", done);
     document.body.appendChild(script);
