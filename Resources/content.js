@@ -575,6 +575,7 @@
      popupURL, viewerURL].forEach((src) => {
       const s = document.createElementNS(HTML_NS, "script");
       s.setAttribute("src", src);
+      s.setAttribute("charset", "utf-8");
       s.async = false;
       document.body.appendChild(s);
     });
