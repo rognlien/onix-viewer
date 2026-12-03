@@ -19,6 +19,7 @@
 
 const fs = require("fs");
 const http = require("http");
+const os = require("os");
 const path = require("path");
 const puppeteer = require("puppeteer-core");
 
@@ -269,6 +270,25 @@ async function localFile(browser) {
     if (noise.length) show("noise", noise);
     assert(state.marked && state.rows > 30, "rendered from file://");
     await page.close();
+  });
+
+  await test("the viewer's own text stays UTF-8 in a file declaring ISO-8859-1", async () => {
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "oxv-")), "latin-1.xml");
+    fs.writeFileSync(file, fs.readFileSync(path.join(FIXTURES, "onix-3.1-valid.xml"), "utf8")
+      .replace('encoding="UTF-8"', 'encoding="iso-8859-1"'));
+    const { page } = await open(browser, "file://" + file);
+    const state = await page.evaluate(() => ({
+      encoding: document.characterSet,
+      menu: document.querySelector("#oxv-root .px-node-menu-btn")?.textContent,
+      pill: document.getElementById("oxv-meta").textContent,
+      caret: getComputedStyle(document.querySelector("#oxv-root .px-toggle"), "::before").content,
+    }));
+    await page.close();
+    show("state", state);
+    assert(state.encoding === "windows-1252", `the page's own encoding; got ${state.encoding}`);
+    assert(state.menu === "\u22ee", `the node menu glyph; got "${state.menu}"`);
+    assert(state.pill.includes(" \u00b7 ") && !state.pill.includes("\u00c2"), `the pill's separator; got "${state.pill}"`);
+    assert(state.caret === '"\u25be"', `the fold caret; got ${state.caret}`);
   });
 }
 
