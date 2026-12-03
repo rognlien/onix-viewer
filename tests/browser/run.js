@@ -34,14 +34,16 @@ const SAMPLES = path.join(ROOT, "Onix");
 // its re-fetch and onto the DOM fallback. "large.xml" is the EDItEUR sample
 // product repeated 300 times, a feed that arrives in many chunks;
 // "many-warnings.xml" is that feed with over 10,000 warnings and one error
-// at its very end. "latin-1.xml" is the valid fixture declaring ISO-8859-1,
-// served with no charset, so the page's encoding is windows-1252.
+// at its very end. "latin-1.xml" is the valid fixture in ISO-8859-1, with
+// "æøå" in its sender's name, served with no charset, so the page's
+// encoding is windows-1252.
 function serve() {
   const served = new Set();
   const held = new Set();
   const generated = { "large.xml": largeFeed(300), "many-warnings.xml": manyWarningsFeed(300) };
   const latin1 = fs.readFileSync(path.join(FIXTURES, "onix-3.1-valid.xml"), "utf8")
-    .replace('encoding="UTF-8"', 'encoding="iso-8859-1"');
+    .replace('encoding="UTF-8"', 'encoding="iso-8859-1"')
+    .replace("Example Books AS", "Forlaget Bjørnø Æsøy");
   const server = http.createServer((request, response) => {
     const name = path.basename(decodeURIComponent(request.url.split("?")[0]));
     const once = name.startsWith("once-");
@@ -62,7 +64,7 @@ function serve() {
       held.add(response);
     } else if (name === "latin-1.xml") {
       response.writeHead(200, { "Content-Type": "application/xml" });
-      response.end(latin1);
+      response.end(Buffer.from(latin1, "latin1"));
     } else if (generated[name] || file) {
       served.add(request.url);
       response.writeHead(200, { "Content-Type": "application/xml; charset=utf-8" });
@@ -278,6 +280,18 @@ async function takeover(browser, served) {
     assert(state.menu === "\u22ee", `the node menu glyph; got "${state.menu}"`);
     assert(state.pill.includes(" \u00b7 ") && !state.pill.includes("\u00c2"), `the pill's separator; got "${state.pill}"`);
     assert(state.caret === '"\u25be"', `the fold caret; got ${state.caret}`);
+  });
+
+  await test("an ISO-8859-1 document's own text is re-fetched in its own encoding", async () => {
+    const page = await open(browser, served.url("latin-1.xml"));
+    const state = await page.evaluate(() => ({
+      refetched: document.documentElement.hasAttribute("data-oxv-bytes"),
+      sender: [...document.querySelectorAll("#oxv-root .px-row")]
+        .map((row) => row.textContent).find((text) => text.includes("SenderName")),
+    }));
+    await page.close();
+    assert(state.refetched, "the source came from the re-fetch, not the parser's tree");
+    assert(state.sender.includes(">Forlaget Bj\u00f8rn\u00f8 \u00c6s\u00f8y<"), `the sender's name; got "${state.sender}"`);
   });
 
   await test("a source over 500 MB gets a notice instead of the viewer", async () => {

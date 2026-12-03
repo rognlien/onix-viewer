@@ -2239,7 +2239,7 @@
   }
 
   function saveXml(text, name) {
-    const url = URL.createObjectURL(new Blob([text], { type: "application/xml" }));
+    const url = URL.createObjectURL(new Blob([declaredUtf8(text)], { type: "application/xml" }));
     const link = document.createElement("a");
     link.href = url;
     link.download = name;
@@ -2247,6 +2247,12 @@
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // A Blob is written as UTF-8, so a declaration naming another encoding
+  // would mislabel the saved file.
+  function declaredUtf8(text) {
+    return text.replace(/^(\s*<\?xml[^?]*?\sencoding\s*=\s*)(["'])(?!utf-8\2)[^"']*\2/i, "$1$2UTF-8$2");
   }
 
   // The file's own name, marked with the dialect when the view translates
