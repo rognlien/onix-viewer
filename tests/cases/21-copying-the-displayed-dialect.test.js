@@ -129,6 +129,16 @@ describe("Copying the displayed dialect", () => {
     assert(downloadAll(w).name === "onix-3.0-reference-short-tags.xml", "suffix should follow the dialect");
   });
 
+  test("Download declares UTF-8, the encoding it writes, in place of the file's own", () => {
+    const source = fs2.readFileSync(path.join(FIXTURES, "onix-3.1-valid.xml"), "utf8");
+    const latin1 = source.replace('encoding="UTF-8"', "encoding='ISO-8859-1'");
+    const saved = downloadAll(renderSource(latin1, "latin-1.xml"));
+    assert(saved.text === source.replace('encoding="UTF-8"', "encoding='UTF-8'"),
+      `only the declared encoding changes; got ${saved.text.slice(0, 60)}`);
+    const utf8 = source.replace('encoding="UTF-8"', 'encoding="utf-8"');
+    assert(downloadAll(renderSource(utf8, "utf-8.xml")).text === utf8, "a UTF-8 declaration is kept as written");
+  });
+
   test("Download is an icon named by its tooltip", () => {
     const w = render("onix-3.0-reference.xml");
     const button = w.document.querySelector('[data-action="download-xml"]');

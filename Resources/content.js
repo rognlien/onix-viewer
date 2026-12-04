@@ -307,9 +307,11 @@
   // response.text(), counting the bytes as they arrive and giving up past
   // MAX_SOURCE_BYTES. Content-Length alone would not do: a compressed
   // response states the compressed size, which is a tenth of the XML's.
+  // The bytes are decoded as the browser decoded the page, which honours the
+  // charset and the XML declaration; response.text() would assume UTF-8.
   async function readLimited(response) {
     const reader = response.body.getReader();
-    const decoder = new TextDecoder();
+    const decoder = new TextDecoder(document.characterSet);
     const parts = [];
     let bytes = 0;
     let chunk = await reader.read();
