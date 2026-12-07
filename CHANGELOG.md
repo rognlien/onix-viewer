@@ -14,6 +14,8 @@ the main branch.
 - **A message with no release, or an empty one, is validated as ONIX 3.0.**
   A namespace-less `<ONIXMessage release="">` was read as ONIX 2.1, which
   has no bundled model, so its structure went unchecked.
+- **An empty `release` is reported.** Both schemas require it to name the
+  release; without a namespace, `release=""` passed unremarked.
 
 ## 0.9.23 — 2026-10-28
 
