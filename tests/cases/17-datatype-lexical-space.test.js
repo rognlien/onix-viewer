@@ -1,11 +1,28 @@
 const path = require("path");
 const {
-  test, describe, assert, render, findingsCoded, described, withDescriptiveDetail, FIXTURES,
+  test, describe, assert, render, findingsFor, findingsCoded, described, withDescriptiveDetail, FIXTURES,
 } = require("../harness");
 
 describe("Datatype lexical space", () => {
   const fsd = require("fs");
   const lexical = (list) => list.map((f) => `${f.data.value} is not ${f.data.base}`);
+
+  test("a padded value is reported where its type keeps whitespace, and only there", () => {
+    // Code lists and the string datatypes are xs:string, so xmllint rejects
+    // <ProductForm>BC </ProductForm> and a padded date. Numbers collapse
+    // whitespace, and plain text keeps it as content.
+    const w = render("onix-3.1-valid.xml");
+    const source = fsd.readFileSync(path.join(FIXTURES, "onix-3.1-valid.xml"), "utf8")
+      .replace("<ProductForm>BC<", "<ProductForm>\n        BC\n      <")
+      .replace("<LanguageCode>nob<", "<LanguageCode> nob <")
+      .replace("<SentDateTime>20260907T1200<", "<SentDateTime> 20260907T1200<")
+      .replace("<SequenceNumber>1<", "<SequenceNumber> 1 <")
+      .replace("<TitleWithoutPrefix>Den gyldige boken<", "<TitleWithoutPrefix> Den gyldige boken <");
+    const found = findingsFor(w, source).findings;
+    const summary = found.map((f) => `${f.code}:${f.data.value}`).sort().join(" ");
+    assert(summary === "codelist.padded:BC codelist.padded:nob datatype.padded:20260907T1200",
+      `got: ${described(w, found)}`);
+  });
 
   test("every datatype the schema names is compiled", () => {
     const w = render("onix-3.1-valid.xml");
