@@ -318,14 +318,14 @@
       isOnix = true;
       messageType = "acknowledgement";
       dialect = "reference";
-      version = root.getAttribute("release") || "3.0";
+      version = declaredRelease(root) || "3.0";
     } else if (MESSAGE_ROOTS.has(localName)) {
       // No namespace. The root's spelling gives the dialect exactly, since
       // each schema declares only its own form. Version has to come from the
       // release attribute; absent or empty, it is undeclared, never 2.1.
       isOnix = true;
       dialect = (localName === "ONIXmessage") ? "short" : "reference";
-      version = root.getAttribute("release") || null;
+      version = declaredRelease(root);
     } else if (localName.toLowerCase() === "onixmessage") {
       // Neither schema's spelling, but unmistakably a message root — accept
       // it and let the release attribute speak for the version. Casing this
@@ -333,7 +333,7 @@
       // children the way a bare <Product> root is handled.
       isOnix = true;
       dialect = inferProductDialect(root);
-      version = root.getAttribute("release") || null;
+      version = declaredRelease(root);
     } else if (localName.toLowerCase() === "product" && hasOnixProductChild(root)) {
       // A standalone <Product> record exported without an <ONIXMessage>
       // envelope and without a namespace (e.g. some single-record feeds).
@@ -342,10 +342,16 @@
       isOnix = true;
       messageType = "product";
       dialect = inferProductDialect(root);
-      version = root.getAttribute("release") || null;
+      version = declaredRelease(root);
     }
 
     return { isOnix, dialect, version, messageType };
+  }
+
+  // A padded release still names the release; the validator reports the
+  // padding.
+  function declaredRelease(root) {
+    return (root.getAttribute("release") || "").trim() || null;
   }
 
   /**

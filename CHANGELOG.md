@@ -6,6 +6,10 @@ the main branch.
 ## Unreleased
 
 ### Fixed
+- **Leading or trailing whitespace in a code, a date or `release` is
+  reported**, as EDItEUR's schemas require: `<ProductForm> BC </ProductForm>`,
+  `language=" eng "` and `release=" 3.1 "` used to pass. Numbers, URIs and
+  plain text may still be padded.
 - **A file in ISO-8859-1 or another legacy encoding keeps its æ, ø and å.**
   Served over http(s), its text was decoded as UTF-8 and showed `�` in their
   place. Download now declares UTF-8, the encoding it writes.

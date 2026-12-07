@@ -147,15 +147,30 @@ describe("Attributes", () => {
         `${attribute}="" should be reported empty; got: ${described(w, found)}`);
     }
 
-    // Whitespace-only is the empty string too: every enumerated type in ONIX
-    // restricts xs:token, which collapses whitespace before validating.
+    // Whitespace-only has no value at all, and is reported as empty.
     const blank = attributeFindings(w, message({ titleAttrs: ' language="   "' }));
     assert(is(only(blank), "attribute.empty", { name: "language" }),
-      `whitespace-only collapses to empty; got: ${described(w, blank)}`);
+      `whitespace-only is empty; got: ${described(w, blank)}`);
+  });
 
-    // Which is also why a padded but real code has to stay valid.
-    const padded = attributeFindings(w, message({ titleAttrs: ' language=" eng "' }));
-    assert(padded.length === 0, `language=" eng " must stay valid; got: ${described(w, padded)}`);
+  test("padding is reported where the type keeps whitespace, and only there", () => {
+    // ONIX's code lists, release and string datatypes are xs:string, which
+    // keeps whitespace: xmllint rejects language=" eng " and
+    // datestamp=" 20260101". dt.NonEmptyString's pattern accepts padding.
+    const w = render("onix-3.1-valid.xml");
+    for (const [attribute, value] of [["language", "eng"], ["datestamp", "20260101"]]) {
+      const found = attributeFindings(w, message({ titleAttrs: ` ${attribute}=" ${value} "` }));
+      assert(is(only(found), "attribute.padded", { name: attribute, value }),
+        `${attribute} padded; got: ${described(w, found)}`);
+    }
+    const release = attributeFindings(w, message({ release: 'release=" 3.1 "' }));
+    assert(is(only(release), "attribute.padded", { name: "release", value: "3.1" }),
+      `release padded; got: ${described(w, release)}`);
+    const name = attributeFindings(w, message({ titleAttrs: ' sourcename=" x "' }));
+    assert(name.length === 0, `sourcename=" x " is a valid NonEmptyString; got: ${described(w, name)}`);
+    const wrong = attributeFindings(w, message({ titleAttrs: ' language=" zzz "' }));
+    assert(is(only(wrong), "attribute.code", { name: "language", value: "zzz" }),
+      `a padded wrong code is reported once, as wrong; got: ${described(w, wrong)}`);
   });
 
   test("an ONIX-namespaced attribute is reported, a foreign one is not", () => {

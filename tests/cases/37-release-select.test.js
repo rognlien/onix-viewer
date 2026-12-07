@@ -139,6 +139,16 @@ describe("Release selector", () => {
     }
   });
 
+  test("a padded release still names its release, and the padding is reported", () => {
+    const w = renderSource('<?xml version="1.0"?><ONIXMessage release=" 3.1 "><Product>' +
+      "<RecordReference>x</RecordReference><NotificationType>03</NotificationType></Product></ONIXMessage>",
+    "onix-padded-release.xml");
+    assert(select(w).value === "3.1", `starts on 3.1; got ${select(w).value}`);
+    const doc = new w.DOMParser().parseFromString(w.__OXV_SOURCE__, "application/xml");
+    const result = w.OnixViewerValidation.run(doc, w.OnixViewerOnix.detect(doc));
+    assert(codes(result).includes("attribute.padded"), `got ${codes(result).join(", ")}`);
+  });
+
   test("ONIX 2.1 is offered as declared, ahead of the bundled releases", () => {
     const w = renderSource(
       '<?xml version="1.0"?><ONIXMessage release="2.1"><Product>' +

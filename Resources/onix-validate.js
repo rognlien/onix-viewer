@@ -46,10 +46,13 @@
     "attribute.pattern": "{name}=\"{value}\" is not a valid {type}",
     "attribute.lexical": "{name}=\"{value}\" is not {article} {base}",
     "attribute.range": "{name}=\"{value}\" is out of range for {type}",
+    "attribute.padded": "{name}=\"{value}\" on <{element}> has leading or trailing whitespace, which {name} does not allow",
     "datatype.range": "\"{value}\" is out of range for {type}",
+    "datatype.padded": "\"{value}\" has leading or trailing whitespace, which {type} does not allow",
     "codelist.unknown": "\"{value}\" is not in List {list} ({title})",
     "codelist.dependent": "\"{value}\" is not in List {list} ({title}), which applies when <{type}> is {typeCode}",
     "codelist.thema": "\"{value}\" is not a code in Thema {version} ({title}), which applies when <{type}> is {typeCode}",
+    "codelist.padded": "\"{value}\" has leading or trailing whitespace, which List {list} does not allow",
     "codelist.deprecated": "\"{value}\" ({label}) was deprecated in List {list} at issue {issue}",
     // {since} and {advice} carry their own leading connective, because EDItEUR
     // supplies neither for every element: a 3.0 note names the replacement but
@@ -579,7 +582,10 @@
       if (!list) return true;
 
       const problem = codeProblem(found.value, found.listNumber, list);
-      if (!problem) return true;
+      if (!problem) {
+        reportPaddedCode(node, api);
+        return true;
+      }
       const data = { value: found.value, list: found.listNumber, title: found.title || `List ${found.listNumber}` };
       if (problem.kind !== "unknown") {
         api.report("codelist.deprecated", node, {
@@ -604,6 +610,17 @@
     },
   });
 
+  // A code is an xs:string enumeration, so " BC " is not "BC". Only a leaf
+  // the model types as a single code is judged: a list type such as
+  // dt.CountryCodeList collapses its whitespace.
+  function reportPaddedCode(node, api) {
+    const shape = api.model && api.shapeOf(node);
+    const raw = node.textContent || "";
+    if (shape && shape.list && isPadded(raw)) {
+      api.report("codelist.padded", node, { value: raw.trim(), list: shape.list });
+    }
+  }
+
   // ---- datatype rule --------------------------------------------------------
 
   registerRule({
@@ -613,7 +630,8 @@
       const shape = api.shapeOf(node);
       if (!shape || !shape.text || typeof shape.text !== "string") return true;
       if (!api.model.datatypes[shape.text] || node.children.length) return true;
-      const value = api.textOf(node);
+      const raw = node.textContent || "";
+      const value = raw.trim();
       if (!value) return true;
 
       const problem = datatypeProblem(value, shape.text, api.model);
@@ -622,6 +640,8 @@
           value, type: shape.text, found: node.nodeName,
           title: problem.list ? listTitle(problem.list) : undefined,
         }, problem));
+      } else if (paddingRejected(raw, shape.text, api.model)) {
+        api.report("datatype.padded", node, { value, type: shape.text });
       }
       return true;
     },
@@ -630,6 +650,21 @@
   const patternCache = Object.create(null);
 
   // ---- shared value checks --------------------------------------------------
+
+  // XSD strips surrounding whitespace only for the types that collapse it:
+  // the numeric built-ins, anyURI and lists. ONIX's code lists, `release` and
+  // its string datatypes keep it; EDItEUR moved the dates and `release` off
+  // xs:token so that a padded value would fail. dt.NonEmptyString's pattern
+  // accepts padding, so a padded value is wrong only when it fails as written.
+  function isPadded(raw) {
+    return raw !== raw.trim();
+  }
+
+  function paddingRejected(raw, typeName, model) {
+    const facets = model.datatypes[typeName];
+    return isPadded(raw) && Boolean(facets) && facets.base === "string" &&
+      Boolean(datatypeProblem(raw, typeName, model));
+  }
 
   // Both the codelist rule and the attribute rule need these, and a second copy
   // would drift. Each returns null when the value is fine.
@@ -788,9 +823,8 @@
     const spec = api.model.attributes[name];
     if (!spec) return;
 
-    // Trimming is what the schema does: every enumerated type in ONIX
-    // restricts xs:token, which collapses whitespace before validating — so
-    // language=" eng " is valid, and language="   " is the empty string.
+    // The value is judged trimmed, and padding is reported only once the
+    // trimmed value passes, so one defect gives one finding.
     const value = attribute.value.trim();
     if (!value) {
       // No ONIX attribute has a legal empty value. Each is either code-list
@@ -807,6 +841,8 @@
         api.report("attribute.value", node, {
           name, value, expected: spec.values.map((v) => `"${v}"`).join(" or "),
         });
+      } else if (isPadded(attribute.value)) {
+        reportPaddedAttribute(node, name, value, api);
       }
       return;
     }
@@ -815,7 +851,10 @@
         window.OnixViewerCodeListsByNumber[spec.list];
       if (!list) return;
       const problem = codeProblem(value, spec.list, list);
-      if (!problem) return;
+      if (!problem) {
+        if (isPadded(attribute.value)) reportPaddedAttribute(node, name, value, api);
+        return;
+      }
       const title = listTitle(spec.list);
       if (problem.kind === "unknown") {
         api.report("attribute.code", node, { name, value, list: spec.list, title });
@@ -833,8 +872,14 @@
         // come back here; anything else would want its own message.
         const code = problem.kind === "lexical" ? "attribute.lexical" : `attribute.${problem.kind}`;
         api.report(code, node, Object.assign({ name, value, type: spec.text }, problem));
+      } else if (paddingRejected(attribute.value, spec.text, api.model)) {
+        reportPaddedAttribute(node, name, value, api);
       }
     }
+  }
+
+  function reportPaddedAttribute(node, name, value, api) {
+    api.report("attribute.padded", node, { name, value, element: node.nodeName });
   }
 
   // OnixViewerCodeListMeta is keyed by element name, and 35 lists are bound to
