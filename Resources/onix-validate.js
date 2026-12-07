@@ -782,8 +782,8 @@
     // Judged against a release other than its own, a document's `release`
     // attribute can only disagree — the disagreement is the reader's choice,
     // not a defect — so the one finding every override would carry is left
-    // out.
-    if (name === "release" && api.version !== api.onixCtx.version) return;
+    // out. An empty release declares nothing to disagree with.
+    if (name === "release" && api.onixCtx.version && api.version !== api.onixCtx.version) return;
 
     const spec = api.model.attributes[name];
     if (!spec) return;

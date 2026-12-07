@@ -127,6 +127,18 @@ describe("Release selector", () => {
     }
   });
 
+  test("an empty release declares nothing to disagree with, so it is reported under either", () => {
+    const w = render("onix-3.1-valid.xml");
+    const doc = new w.DOMParser().parseFromString(
+      w.__OXV_SOURCE__.replace('release="3.1"', 'release=""').replace(/ xmlns="[^"]*"/, ""),
+      "application/xml");
+    const ctx = w.OnixViewerOnix.detect(doc);
+    for (const version of ["3.0", "3.1"]) {
+      const result = w.OnixViewerValidation.run(doc, ctx, { version });
+      assert(codes(result).includes("attribute.empty"), `as ${version}; got ${codes(result).join(", ")}`);
+    }
+  });
+
   test("ONIX 2.1 is offered as declared, ahead of the bundled releases", () => {
     const w = renderSource(
       '<?xml version="1.0"?><ONIXMessage release="2.1"><Product>' +
