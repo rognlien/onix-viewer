@@ -3,11 +3,11 @@
 All notable changes to ONIX Viewer. Versions correspond to tags `vX.Y.Z` on
 the main branch.
 
-## Unreleased
+## 0.9.24 — 2026-12-07
 
 ### Fixed
 - **Leading or trailing whitespace in a code, a date or `release` is
-  reported**, as EDItEUR's schemas require: `<ProductForm> BC </ProductForm>`,
+  reported**, as EDItEUR's XSDs require: `<ProductForm> BC </ProductForm>`,
   `language=" eng "` and `release=" 3.1 "` used to pass. Numbers, URIs and
   plain text may still be padded.
 - **A file in ISO-8859-1 or another legacy encoding keeps its æ, ø and å.**
