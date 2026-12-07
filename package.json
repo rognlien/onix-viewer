@@ -1,6 +1,6 @@
 {
   "name": "onix-viewer",
-  "version": "0.9.23",
+  "version": "0.9.24",
   "private": true,
   "license": "MIT",
   "description": "Chrome extension that pretty-prints raw XML pages with ONIX-aware features.",
