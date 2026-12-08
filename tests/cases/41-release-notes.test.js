@@ -23,6 +23,17 @@ describe("Release notes", () => {
     assert(releaseNotes(sample, "1.0.0") === "New\n• One. First line.", releaseNotes(sample, "1.0.0"));
   });
 
+  test("an element with content keeps the content, quoted", () => {
+    const text = plainText("`<ProductForm> BC </ProductForm>` and `<EditionNumber>abc</EditionNumber>`");
+    assert(text === 'ProductForm " BC " and EditionNumber "abc"', text);
+  });
+
+  test("notes carrying the replacement character are refused", () => {
+    let threw = false;
+    try { releaseNotes("## 1.0.0\n\n### Fixed\n- Showed `\uFFFD`.\n", "1.0.0"); } catch { threw = true; }
+    assert(threw, "App Store Connect refuses it");
+  });
+
   test("a version with no section is refused", () => {
     let threw = false;
     try { releaseNotes(changelog, "0.0.0"); } catch { threw = true; }

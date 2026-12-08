@@ -5,7 +5,9 @@
 //
 // App Store Connect refuses angle brackets and neither store renders
 // Markdown, so the notes carry no markup: element names lose their
-// brackets, code and emphasis their marks, and wrapped lines are joined.
+// brackets, an element with content becomes its name and the quoted
+// content, code and emphasis lose their marks, and wrapped lines are joined.
+// It also refused the replacement character, so notes carrying one fail.
 // The "Held back" section describes what is not in the release, so it is
 // left out. tools/package-extension.sh writes the result beside the Firefox
 // and Safari uploads.
@@ -31,6 +33,7 @@ function plainText(markdown) {
   return markdown
     .replace(/\*\*([^*]+)\*\*/g, "$1")
     .replace(/`([^`]*)`/g, "$1")
+    .replace(/<([A-Za-z][\w.-]*)>([^<]*)<\/\1>/g, '$1 "$2"')
     .replace(/<\/?([A-Za-z][\w.-]*)\s*\/?>/g, "$1")
     .replace(/[<>]/g, "")
     .replace(/\s+/g, " ")
@@ -59,6 +62,9 @@ function releaseNotes(changelog, version) {
     .filter((section) => HEADINGS[section.title] && section.items.length)
     .map((section) => [HEADINGS[section.title], ...section.items.map((item) => `• ${plainText(item)}`)].join("\n"));
   const notes = blocks.join("\n\n");
+  if (notes.includes("\uFFFD")) {
+    throw new Error(`release notes for ${version} contain the replacement character, which App Store Connect refuses`);
+  }
   if (notes.length > APP_STORE_LIMIT) {
     throw new Error(`release notes for ${version} are ${notes.length} characters, over the App Store's ${APP_STORE_LIMIT}`);
   }
