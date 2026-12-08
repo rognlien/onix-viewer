@@ -11,10 +11,11 @@ the main branch.
   `language=" eng "` and `release=" 3.1 "` used to pass. Numbers, URIs and
   plain text may still be padded.
 - **A file in ISO-8859-1 or another legacy encoding keeps its æ, ø and å.**
-  Served over http(s), its text was decoded as UTF-8 and showed `�` in their
-  place. Download now declares UTF-8, the encoding it writes.
-- **Toolbar and tree symbols no longer turn into stray characters** (`â‹®`,
-  `Â·`, `â–¾`) in a file that declares a legacy encoding.
+  Served over http(s), its text was decoded as UTF-8 and those letters
+  showed as question-mark symbols. Download now declares UTF-8, the
+  encoding it writes.
+- **Toolbar and tree symbols no longer turn into stray characters** in a
+  file that declares a legacy encoding.
 - **A message with no release, or an empty one, is validated as ONIX 3.0.**
   A namespace-less `<ONIXMessage release="">` was read as ONIX 2.1, which
   has no bundled model, so its structure went unchecked.
